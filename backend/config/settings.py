@@ -158,3 +158,19 @@ REST_FRAMEWORK = {
         "api.exceptions.api_exception_handler.custom_exception_handler"
     ),
 }
+
+
+
+# --- AI summary (Phase 4) ---
+# Off by default. Needs AI_SUMMARY_ENABLED=true and the key of the chosen
+# provider in .env (GEMINI_API_KEY for gemini, ANTHROPIC_API_KEY for anthropic).
+AI_SUMMARY_ENABLED = os.getenv("AI_SUMMARY_ENABLED", "False").lower() in ("true", "1", "yes")
+AI_PROVIDER = os.getenv("AI_PROVIDER", "gemini")
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
+ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", "")
+AI_MODEL = os.getenv("AI_MODEL", "")  # empty = default model of the provider
+AI_SUMMARY_LANGUAGE = os.getenv("AI_SUMMARY_LANGUAGE", "English")
+AI_TIMEOUT_SECONDS = os.getenv("AI_TIMEOUT_SECONDS", "20")
+AI_MAX_TOKENS = os.getenv("AI_MAX_TOKENS", "1024")
+AI_MAX_CALLS_PER_HOUR = os.getenv("AI_MAX_CALLS_PER_HOUR", "60")
+
