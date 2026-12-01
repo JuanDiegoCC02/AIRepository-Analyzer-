@@ -11,6 +11,7 @@ class Command(BaseCommand):
     )
 
     def handle(self, *args, **options):
+        self.stdout.write(f"Provider: {AIClient.provider()}")
         self.stdout.write(f"Model: {AIClient.model()}")
         self.stdout.write(
             f"API key configured: {'yes' if AIClient.api_key() else 'no'}"
@@ -20,7 +21,8 @@ class Command(BaseCommand):
         if not AIClient.is_enabled():
             self.stdout.write(
                 self.style.WARNING(
-                    "Set AI_SUMMARY_ENABLED=true and ANTHROPIC_API_KEY in .env."
+                    "Set AI_SUMMARY_ENABLED=true and the API key of the "
+                    "provider (GEMINI_API_KEY) in .env."
                 )
             )
             return
