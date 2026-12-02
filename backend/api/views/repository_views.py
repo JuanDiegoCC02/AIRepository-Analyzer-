@@ -8,6 +8,8 @@ from api.models.repository import Repository
 from api.models.analysis import Analysis
 
 from api.services.analyzer_service import AnalyzerService
+from api.throttles import AnalyzeRateThrottle
+from api.utils.pagination import paginate
 
 from api.serializers.analyzer_serializer import (RepositoryAnalyzerSerializer,)
 from api.serializers.repository_serializer import (RepositorySerializer,)
@@ -15,11 +17,10 @@ from api.serializers.analysis_serializer import (AnalysisSerializer,)
 
 
 class RepositoryAnalyzerView(APIView):
-    """
-    Analyzes a GitHub repository for the authenticated user.
-    """
+    """Analyzes a GitHub repository for the authenticated user."""
 
     permission_classes = [IsAuthenticated]
+    throttle_classes = [AnalyzeRateThrottle]
 
     def post(self, request):
         serializer = RepositoryAnalyzerSerializer(
@@ -45,9 +46,7 @@ class RepositoryAnalyzerView(APIView):
 
 
 class RepositoryListView(APIView):
-    """
-    Returns repositories analyzed by the authenticated user.
-    """
+    """Returns repositories analyzed by the authenticated user."""
 
     permission_classes = [IsAuthenticated]
 
@@ -57,17 +56,21 @@ class RepositoryListView(APIView):
                 analysis__user=request.user
             )
             .distinct()
-            .order_by("-updated_at")
+            .order_by("-updated_at", "-id")
         )
 
+        items, total, limit, offset = paginate(repositories, request)
+
         serializer = RepositorySerializer(
-            repositories,
+            items,
             many=True,
         )
 
         return Response(
             {
-                "count": repositories.count(),
+                "count": total,
+                "limit": limit,
+                "offset": offset,
                 "repositories": serializer.data,
             },
             status=status.HTTP_200_OK,
@@ -75,9 +78,7 @@ class RepositoryListView(APIView):
 
 
 class RepositoryDetailView(APIView):
-    """
-    Returns repository metadata and the current user's analyses.
-    """
+    """Returns repository metadata and the current user's analyses."""
 
     permission_classes = [IsAuthenticated]
 
@@ -92,21 +93,25 @@ class RepositoryDetailView(APIView):
         analyses = Analysis.objects.filter(
             repository=repository,
             user=request.user,
-        ).order_by("-created_at")
+        ).order_by("-created_at", "-id")
+
+        items, total, limit, offset = paginate(analyses, request)
 
         repository_serializer = RepositorySerializer(
             repository,
         )
 
         analysis_serializer = AnalysisSerializer(
-            analyses,
+            items,
             many=True,
         )
 
         return Response(
             {
                 "repository": repository_serializer.data,
-                "analyses_count": analyses.count(),
+                "analyses_count": total,
+                "limit": limit,
+                "offset": offset,
                 "analyses": analysis_serializer.data,
             },
             status=status.HTTP_200_OK,
@@ -114,9 +119,7 @@ class RepositoryDetailView(APIView):
 
 
 class RepositoryHistoryView(APIView):
-    """
-    Returns only the authenticated user's analysis history.
-    """
+    """Returns only the authenticated user's analysis history."""
 
     permission_classes = [IsAuthenticated]
 
@@ -131,10 +134,12 @@ class RepositoryHistoryView(APIView):
         analyses = Analysis.objects.filter(
             repository=repository,
             user=request.user,
-        ).order_by("-created_at")
+        ).order_by("-created_at", "-id")
+
+        items, total, limit, offset = paginate(analyses, request)
 
         serializer = AnalysisSerializer(
-            analyses,
+            items,
             many=True,
         )
 
@@ -142,7 +147,9 @@ class RepositoryHistoryView(APIView):
             {
                 "repository": repository.full_name,
                 "repository_id": repository.id,
-                "count": analyses.count(),
+                "count": total,
+                "limit": limit,
+                "offset": offset,
                 "history": serializer.data,
             },
             status=status.HTTP_200_OK,
