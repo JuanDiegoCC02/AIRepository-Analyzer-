@@ -12,3 +12,15 @@ class CompareRateThrottle(UserRateThrottle):
 
     scope = "compare"
     rate = "20/hour"
+
+
+class AnalyzeRateThrottle(UserRateThrottle):
+    """
+    Limits how often a user can analyze repositories.
+
+    Every analysis uses GitHub requests (a shared quota) and can call the
+    AI provider, so it is limited per user.
+    """
+
+    scope = "analyze"
+    rate = "60/hour"
