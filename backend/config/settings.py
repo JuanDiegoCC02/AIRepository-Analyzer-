@@ -10,8 +10,6 @@ load_dotenv(BASE_DIR / ".env")
 
 
 # Quick-start development settings - unsuitable for production
-# See https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/
-
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = os.getenv("SECRET_KEY")
 
@@ -89,8 +87,6 @@ WSGI_APPLICATION = 'config.wsgi.application'
 
 
 # Database
-# https://docs.djangoproject.com/en/6.0/ref/settings/#databases
-
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.postgresql",
@@ -104,8 +100,6 @@ DATABASES = {
 
 
 # Password validation
-# https://docs.djangoproject.com/en/6.0/ref/settings/#auth-password-validators
-
 AUTH_PASSWORD_VALIDATORS = [
     {
         'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator',
@@ -123,7 +117,6 @@ AUTH_PASSWORD_VALIDATORS = [
 
 
 # Internationalization
-# https://docs.djangoproject.com/en/6.0/topics/i18n/
 
 #lenguaje
 LANGUAGE_CODE = "es-cr"
@@ -137,12 +130,9 @@ USE_TZ = True
 
 
 # Static files (CSS, JavaScript, Images)
-# https://docs.djangoproject.com/en/6.0/howto/static-files/
-
 STATIC_URL = 'static/'
 
 # Comma separated list in .env, for example:
-# CORS_ALLOWED_ORIGINS=https://myapp.com,http://localhost:5173
 CORS_ALLOWED_ORIGINS = [
     origin.strip()
     for origin in os.getenv(
@@ -180,7 +170,7 @@ GITHUB_RESOURCES_CACHE_SECONDS = os.getenv(
 )
 
 
-# --- AI summary (Phase 4) ---
+# --- AI summary ---
 # Off by default. Needs AI_SUMMARY_ENABLED=true and the key of the chosen
 # provider in .env (GEMINI_API_KEY for gemini, ANTHROPIC_API_KEY for anthropic).
 AI_SUMMARY_ENABLED = os.getenv("AI_SUMMARY_ENABLED", "False").lower() in ("true", "1", "yes")
@@ -194,7 +184,7 @@ AI_MAX_TOKENS = os.getenv("AI_MAX_TOKENS", "1024")
 AI_MAX_CALLS_PER_HOUR = os.getenv("AI_MAX_CALLS_PER_HOUR", "60")
 
 
-# --- Production protections (Phase 5) ---
+# --- Production protections ---
 # Only active when PRODUCTION=true. Behind a proxy that terminates HTTPS
 # (Render, Railway, Nginx...) the proxy must send X-Forwarded-Proto.
 if PRODUCTION:
