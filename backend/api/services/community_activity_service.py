@@ -13,22 +13,6 @@ logger = logging.getLogger(__name__)
 
 
 class CommunityActivityService:
-    """
-    Measures how the community uses the issue tracker.
-
-    It makes ONE GitHub request: the 50 most recently updated issues and
-    pull requests. From them it only keeps numbers (shares, days, counts);
-    no title, body or user name is stored or shown, so nothing written on
-    GitHub can reach the API response through here.
-
-      - external_share:        part of the items opened by people outside
-                               the team (contributors, first-timers, users)
-      - closed_share:          part of the items that are closed
-      - median_days_to_close:  how long closed items took to be closed
-      - average_comments:      comments per item (is there discussion?)
-
-    Bots (dependabot and similar) are ignored: they are not a community.
-    """
 
     SAMPLE_SIZE = 50
     MAX_ITEMS = 100
