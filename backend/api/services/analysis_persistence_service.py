@@ -118,6 +118,7 @@ class AnalysisPersistenceService:
         summary,
         recommendations,
         user=None,
+        is_partial=False,
     ):
         """
         Validate and persist a repository analysis.
@@ -146,6 +147,7 @@ class AnalysisPersistenceService:
             community_score=validated_scores["community_score"],
             overall_score=validated_scores["overall_score"],
             score_version=Analysis.CURRENT_SCORE_VERSION,
+            is_partial=bool(is_partial),
             ai_summary=validated_summary,
             recommendations=formatted_recommendations,
         )
