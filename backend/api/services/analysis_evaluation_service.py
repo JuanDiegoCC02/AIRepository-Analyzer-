@@ -2,7 +2,6 @@ from api.services.analysis_history_service import AnalysisHistoryService
 from api.services.analysis_comparison_service import AnalysisComparisonService
 
 
-
 class AnalysisEvaluationService:
 
     VALID_TRENDS = {
@@ -27,6 +26,7 @@ class AnalysisEvaluationService:
             repository,
             user=current_analysis.user,
             score_version=current_analysis.score_version,
+            is_partial=current_analysis.is_partial,
         )
 
         if previous_analysis is None:
