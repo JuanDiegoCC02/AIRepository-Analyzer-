@@ -20,6 +20,7 @@ class AnalysisSerializer(serializers.ModelSerializer):
             "community_score",
             "overall_score",
             "score_version",
+            "is_partial",
             "ai_summary",
             "recommendations",
             "created_at",
