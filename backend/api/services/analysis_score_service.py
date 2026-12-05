@@ -51,6 +51,7 @@ class AnalysisScoreService:
         readme=None,
         structure=None,
         contributors=None,
+        community_activity=None,
     ):
         "Calculates all repository analysis scores and returns a normalized result"
 
@@ -86,7 +87,8 @@ class AnalysisScoreService:
 
         # Community
         community_score = CommunityService.calculate(
-            github_repository
+            github_repository,
+            community_activity=community_activity,
         )
 
         # Normalize individual scores
