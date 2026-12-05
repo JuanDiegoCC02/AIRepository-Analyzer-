@@ -1,3 +1,4 @@
+
 from api.models.analysis import Analysis
 
 
@@ -12,6 +13,7 @@ class AnalysisHistoryService:
         repository,
         user=_USER_NOT_PROVIDED,
         score_version=None,
+        is_partial=None,
     ):
         queryset = Analysis.objects.filter(repository=repository)
 
@@ -24,6 +26,10 @@ class AnalysisHistoryService:
         # Only analyses produced with the same scoring formulas.
         if score_version is not None:
             queryset = queryset.filter(score_version=score_version)
+
+        # Complete and partial analyses are not comparable with each other.
+        if is_partial is not None:
+            queryset = queryset.filter(is_partial=is_partial)
 
         return queryset
 
@@ -48,9 +54,10 @@ class AnalysisHistoryService:
         repository,
         user=_USER_NOT_PROVIDED,
         score_version=None,
+        is_partial=None,
     ):
         analyses = (
-            cls._get_queryset(repository, user, score_version)
+            cls._get_queryset(repository, user, score_version, is_partial)
             .order_by("-created_at", "-id")[1:2]
         )
 
