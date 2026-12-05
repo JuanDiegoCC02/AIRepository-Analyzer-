@@ -5,7 +5,7 @@ from .repository import Repository
 class Analysis(models.Model):
 
     LEGACY_SCORE_VERSION = 1
-    CURRENT_SCORE_VERSION = 5
+    CURRENT_SCORE_VERSION = 6
 
     repository = models.ForeignKey(
         Repository,
@@ -29,9 +29,16 @@ class Analysis(models.Model):
 
     overall_score = models.PositiveSmallIntegerField(default=0)
 
+    # Existing rows (created before versioning) are legacy analyses.
+    # New analyses must set the current version explicitly.
     score_version = models.PositiveSmallIntegerField(
         default=LEGACY_SCORE_VERSION,
     )
+
+    # True when GitHub could not provide some data and its signals were
+    # left out of the scores. Partial and complete analyses are not
+    # compared with each other.
+    is_partial = models.BooleanField(default=False)
 
     ai_summary = models.TextField(blank=True, null=True)
 
