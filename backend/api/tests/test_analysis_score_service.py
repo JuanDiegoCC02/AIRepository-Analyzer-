@@ -152,3 +152,25 @@ class AnalysisScoreServiceTests(SimpleTestCase):
             if name.endswith("_score"):
                 with self.subTest(score=name):
                     self.assertIsInstance(value, int)
+
+    @patch(
+        "api.services.analysis_score_service.CommunityService.calculate"
+    )
+    def test_calculate_scores_gives_community_activity_to_community(
+        self,
+        mock_community,
+    ):
+        mock_community.return_value = 60
+        activity = {"available": True, "sample_size": 20}
+        github_repository = {"name": "example"}
+
+        AnalysisScoreService.calculate_scores(
+            SimpleNamespace(stars=10),
+            github_repository,
+            community_activity=activity,
+        )
+
+        mock_community.assert_called_once_with(
+            github_repository,
+            community_activity=activity,
+        )
