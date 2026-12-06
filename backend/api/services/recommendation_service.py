@@ -1,11 +1,14 @@
 import math
 
+from api.utils.score_bands import ScoreBands
+
 
 class RecommendationService:
 
-    LOW_SCORE = 50
-    MODERATE_SCORE = 70
-    GOOD_SCORE = 85
+    # Same cut-off points as RepositoryHealthService (see ScoreBands).
+    LOW_SCORE = ScoreBands.CRITICAL
+    MODERATE_SCORE = ScoreBands.WEAKNESS
+    GOOD_SCORE = ScoreBands.STRENGTH
 
     SIGNIFICANT_DECLINE = 10
     MAX_RECOMMENDATIONS = 7
