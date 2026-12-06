@@ -16,6 +16,7 @@ def resources(**changes):
         "releases": {"total_releases": 0},
         "commits": {"available": True, "commits": 3},
         "structure": {"available": True, "entries": {}, "workflows": []},
+        "community_activity": {"available": True, "sample_size": 10},
     }
     data.update(changes)
     return data
