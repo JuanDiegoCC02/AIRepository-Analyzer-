@@ -1,9 +1,12 @@
 import math
 
+from api.utils.score_bands import ScoreBands
+
 
 class RepositoryHealthService:
-    STRENGTH_SCORE = 80
-    WEAKNESS_SCORE = 60
+
+    STRENGTH_SCORE = ScoreBands.STRENGTH
+    WEAKNESS_SCORE = ScoreBands.WEAKNESS
 
     # (score key, strength message, weakness message)
     DIMENSIONS = [
