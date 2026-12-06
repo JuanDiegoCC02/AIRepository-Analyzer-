@@ -4,26 +4,23 @@ import logging
 from django.conf import settings
 from django.core.cache import cache
 
-
 logger = logging.getLogger(__name__)
 
+
 class ResourcesCacheService:
-    """
-    Keeps the data collected from GitHub for a short time.
-
-    When the same repository is analyzed again and nothing was pushed to
-    it, the saved data is reused and only the repository request is made.
-
-    Only complete results are saved. If a request failed, the next
-    analysis must try again instead of repeating missing data.
-    """
-
-    KEY_PREFIX = "github-resources:v1"
+ 
+    # v2: the saved resources also contain the community activity.
+    KEY_PREFIX = "github-resources:v2"
     DEFAULT_TTL = 900
     MAX_TTL = 86400
 
     # Resources that report whether GitHub could provide them.
-    REQUIRED_AVAILABLE = ("commits", "structure", "readme")
+    REQUIRED_AVAILABLE = (
+        "commits",
+        "structure",
+        "readme",
+        "community_activity",
+    )
 
     # Every resource that must be present in a saved result.
     REQUIRED_KEYS = (
@@ -33,6 +30,7 @@ class ResourcesCacheService:
         "releases",
         "commits",
         "structure",
+        "community_activity",
     )
 
     @classmethod
@@ -56,9 +54,7 @@ class ResourcesCacheService:
 
     @classmethod
     def build_key(cls, github_id, pushed_at):
-        """
-        Build the cache key, or None when the repository has no valid id.
-        """
+        """Build the cache key, or None when the repository has no valid id."""
         if (
             isinstance(github_id, bool)
             or not isinstance(github_id, int)
