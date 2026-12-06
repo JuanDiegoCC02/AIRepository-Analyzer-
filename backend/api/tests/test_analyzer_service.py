@@ -90,6 +90,7 @@ def patch_pipeline(resources=None):
         "RepositoryTopicsService.analyze": {"topics": ["javascript"]},
         "ReleaseAnalysisService.analyze": {"total": 0},
         "RepositoryHealthService.generate": {"status": "good"},
+        "CommunityActivityService.analyze": {"available": True},
     }
     values.update(INCOMPLETE if resources is None else resources)
 
@@ -131,6 +132,7 @@ class AnalyzerServiceTests(TestCase):
             "commits",
             "code_quality_signals",
             "maintainability_signals",
+            "community_signals",
             "data_quality",
             "evaluation",
             "recommendations",
@@ -300,6 +302,7 @@ class AnalyzerServiceCacheTests(TestCase):
             "ReleaseAnalysisService.analyze",
             "CommitsService.analyze",
             "RepositoryStructureService.analyze",
+            "CommunityActivityService.analyze",
         ):
             with self.subTest(name=name):
                 self.assertEqual(mocks[name].call_count, 1)
@@ -522,3 +525,77 @@ class AnalyzerServiceAITransactionTests(TransactionTestCase):
             AnalyzerService.analyze_repository(REPOSITORY_URL)
 
         self.assertEqual(observed, [False])
+
+
+class AnalyzerServicePartialDataTests(TestCase):
+    """Phase 6: community activity and the is_partial flag."""
+
+    def setUp(self):
+        cache.clear()
+        self.addCleanup(cache.clear)
+
+    def test_community_activity_is_collected_and_scored(self):
+        with patch_pipeline(COMPLETE) as pipeline:
+            response = AnalyzerService.analyze_repository(REPOSITORY_URL)
+
+        pipeline.mocks["CommunityActivityService.analyze"].assert_called_once()
+        kwargs = pipeline.mocks[
+            "AnalysisScoreService.calculate_scores"
+        ].call_args.kwargs
+        self.assertEqual(kwargs["community_activity"], {"available": True})
+
+        # The sample is empty, so no community signal has points.
+        self.assertEqual(
+            set(response["community_signals"]),
+            {
+                "external_participation",
+                "closure_rate",
+                "response_time",
+                "discussion",
+            },
+        )
+
+    def test_has_issues_false_is_passed_to_the_service(self):
+        github = dict(GITHUB_REPOSITORY, has_issues=False)
+
+        with patch_pipeline(COMPLETE) as pipeline:
+            pipeline.mocks["GitHubService.get_repository"].return_value = github
+
+            AnalyzerService.analyze_repository(REPOSITORY_URL)
+
+        call = pipeline.mocks["CommunityActivityService.analyze"].call_args
+
+        self.assertIs(call.kwargs["has_issues"], False)
+
+    def test_missing_community_activity_is_reported_and_not_cached(self):
+        resources = dict(
+            COMPLETE,
+            **{"CommunityActivityService.analyze": {"available": False}},
+        )
+
+        with patch_pipeline(resources) as pipeline:
+            response = AnalyzerService.analyze_repository(REPOSITORY_URL)
+            AnalyzerService.analyze_repository(REPOSITORY_URL)
+
+        self.assertEqual(
+            response["data_quality"],
+            {"complete": False, "missing": ["community_activity"]},
+        )
+        self.assertEqual(
+            pipeline.mocks["CommunityActivityService.analyze"].call_count,
+            2,
+        )
+
+    def test_incomplete_analyses_are_flagged_as_partial(self):
+        with patch_pipeline(INCOMPLETE):
+            response = AnalyzerService.analyze_repository(REPOSITORY_URL)
+
+        self.assertTrue(response["analysis"]["is_partial"])
+        self.assertTrue(Analysis.objects.get().is_partial)
+
+    def test_complete_analyses_are_not_partial(self):
+        with patch_pipeline(COMPLETE):
+            response = AnalyzerService.analyze_repository(REPOSITORY_URL)
+
+        self.assertFalse(response["analysis"]["is_partial"])
+        self.assertFalse(Analysis.objects.get().is_partial)
