@@ -15,6 +15,8 @@ from api.services.analysis_persistence_service import AnalysisPersistenceService
 from api.services.analysis_result_service import AnalysisResultService
 from api.services.analysis_score_service import AnalysisScoreService
 from api.services.code_quality_service import CodeQualityService
+from api.services.community_activity_service import CommunityActivityService
+from api.services.community_service import CommunityService
 from api.services.commits_service import CommitsService
 from api.services.contributors_service import ContributorsService
 from api.services.github_service import GitHubService
@@ -63,8 +65,6 @@ class AnalyzerService:
             "default_branch": repository.get("default_branch"),
             "stars": repository.get("stargazers_count"),
             "forks": repository.get("forks_count"),
-            # `watchers_count` is a copy of the stars; subscribers are the
-            # people who really watch the repository.
             "watchers": repository.get("subscribers_count") or 0,
             "open_issues": repository.get("open_issues_count"),
             "github_created_at": repository["created_at"],
@@ -73,7 +73,7 @@ class AnalyzerService:
 
 
     @staticmethod
-    def fetch_remote_resources(repository):
+    def fetch_remote_resources(repository, has_issues=True):
 
         technology_analysis = TechnologiesService.analyze(
             repository.owner,
@@ -109,6 +109,12 @@ class AnalyzerService:
             repository.name,
         )
 
+        community_activity = CommunityActivityService.analyze(
+            repository.owner,
+            repository.name,
+            has_issues=has_issues,
+        )
+
         return {
             "technologies": technology_analysis,
             "readme": readme_analysis,
@@ -116,6 +122,7 @@ class AnalyzerService:
             "releases": releases_summary,
             "commits": commits_summary,
             "structure": structure,
+            "community_activity": community_activity,
         }
 
 
@@ -134,7 +141,10 @@ class AnalyzerService:
         )
 
         if remote is None:
-            remote = cls.fetch_remote_resources(repository)
+            remote = cls.fetch_remote_resources(
+                repository,
+                has_issues=github_repository.get("has_issues", True),
+            )
 
             ResourcesCacheService.set(
                 repository.github_id,
@@ -169,6 +179,7 @@ class AnalyzerService:
             "releases": remote["releases"],
             "commits": remote["commits"],
             "structure": remote["structure"],
+            "community_activity": remote["community_activity"],
         }
 
 
@@ -177,7 +188,12 @@ class AnalyzerService:
 
         missing = sorted(
             name
-            for name in ("commits", "structure", "readme")
+            for name in (
+                "commits",
+                "structure",
+                "readme",
+                "community_activity",
+            )
             if isinstance(resources.get(name), dict)
             and resources[name].get("available") is False
         )
@@ -196,10 +212,7 @@ class AnalyzerService:
         analysis_scores,
         evaluation,
     ):
-        """
-        Build the analysis summary. It never raises: the summary is an
-        extra, so a failure must not cost the user the whole analysis.
-        """
+
 
         try:
             return AISummaryService.generate(
@@ -225,13 +238,7 @@ class AnalyzerService:
         evaluation,
         use_ai=True,
     ):
-        """
-        Return (summary, source). The source is "ai" when the AI model
-        wrote it, "template" when the fixed template did, or None when
-        neither produced text. The AI is tried first and any failure
-        (disabled, over budget, error, rejected answer) falls back to the
-        template. It never raises.
-        """
+
 
         if use_ai:
             try:
@@ -293,6 +300,7 @@ class AnalyzerService:
         commits=None,
         code_quality_signals=None,
         maintainability_signals=None,
+        community_signals=None,
         data_quality=None,
         summary_source=None,
     ):
@@ -317,6 +325,7 @@ class AnalyzerService:
             "commits": commits,
             "code_quality_signals": code_quality_signals,
             "maintainability_signals": maintainability_signals,
+            "community_signals": community_signals,
             "data_quality": data_quality,
             "evaluation": evaluation,
             "recommendations": recommendations,
@@ -369,6 +378,10 @@ class AnalyzerService:
 
         structure = resources["structure"]
 
+        community_activity = resources["community_activity"]
+
+        data_quality = cls.build_data_quality(resources)
+
         category = RepositoryClassifier.classify(
             repository.name,
             repository.language,
@@ -384,6 +397,7 @@ class AnalyzerService:
             readme=readme_analysis,
             structure=structure,
             contributors=contributors_summary,
+            community_activity=community_activity,
         )
 
         code_quality_signals = CodeQualityService.breakdown(structure)
@@ -391,6 +405,11 @@ class AnalyzerService:
         maintainability_signals = MaintainabilityService.breakdown(
             github_repository,
             contributors_summary,
+        )
+
+        community_signals = CommunityService.breakdown(
+            github_repository,
+            community_activity,
         )
 
         analysis_result = AnalysisResultService.build(
@@ -401,9 +420,7 @@ class AnalyzerService:
             analysis_scores
         )
 
-        # Only database work (fast) runs inside the transaction. The
-        # summary can be slow (it will call an AI model), so it runs after
-        # the transaction and a failure there keeps the analysis.
+
         with transaction.atomic():
 
             analysis = AnalysisPersistenceService.save_analysis(
@@ -413,6 +430,7 @@ class AnalyzerService:
                 summary="",
                 recommendations=[],
                 user=user,
+                is_partial=not data_quality["complete"],
             )
 
             evaluation = AnalysisEvaluationService.generate(
@@ -484,6 +502,7 @@ class AnalyzerService:
             commits=commit_stats,
             code_quality_signals=code_quality_signals,
             maintainability_signals=maintainability_signals,
-            data_quality=cls.build_data_quality(resources),
+            community_signals=community_signals,
+            data_quality=data_quality,
             summary_source=summary_source,
         )
