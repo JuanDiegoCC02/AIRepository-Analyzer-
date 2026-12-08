@@ -34,8 +34,19 @@ Analyzes one repository and saves the analysis in your history.
 Main fields of the response: `repository`, `analysis` (scores 0 to 100 and
 `score_version`), `analysis_result`, `health`, `maturity`, `evaluation`
 (trend against the previous analysis), `recommendations`, `data_quality`
-(`complete` and `missing` when GitHub could not provide some data) and
+(`complete` and `missing` when GitHub could not provide some data),
+`community_signals` (what each part of the community score earned) and
 `summary_source` (`"ai"` or `"template"`).
+
+Each analysis has `score_version` (currently 6) and `is_partial` (`true` when
+GitHub could not provide some data). Analyses are only compared with others of
+the same score version and the same completeness, so a formula change or a
+GitHub failure never looks like a real trend.
+
+The community score (version 6) does not use stars or forks. It measures how
+people use the issue tracker in the 50 most recently updated issues and pull
+requests: items opened from outside the team, how many are closed, how fast,
+and how much discussion they get. Bots are ignored.
 
 Limit: 60 analyses per hour per user.
 
