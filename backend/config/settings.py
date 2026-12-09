@@ -140,6 +140,8 @@ CORS_ALLOWED_ORIGINS = [
     if origin.strip()
 ]
 
+CORS_EXPOSE_HEADERS = ["Retry-After"]
+
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": (
         "rest_framework_simplejwt.authentication.JWTAuthentication",
