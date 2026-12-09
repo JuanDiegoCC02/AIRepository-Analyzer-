@@ -1,146 +1,59 @@
+# Frontend: AI Repository Analyzer
 
-AI Repository Analyzer
+React + Vite + JavaScript. It talks to the Django API (`/api`) using JWT.
+The interface is in Spanish.
 
-<div align="center">
+## Getting started
 
-Intelligent GitHub Repository Analysis Platform
+```powershell
+npm install
+Copy-Item .env.example .env
+npm test
+npm run dev        # http://localhost:5173
+```
 
-Analyze repository architecture, technologies, statistics, and development characteristics through a modular REST API built with Python, Django REST Framework, and PostgreSQL.
+The backend must be running at `VITE_API_URL` (default `http://127.0.0.1:8000/api`).
+Always open `http://localhost:5173` (not `127.0.0.1:5173`): that is the origin allowed by CORS.
 
-<br>
+Backend requirement: add `CORS_EXPOSE_HEADERS = ["Retry-After"]` to `backend/config/settings.py`
+so the browser can read how long to wait after a 429 or 503.
 
+## Environment variables
 
+| Variable | Default | Purpose |
+|---|---|---|
+| `VITE_API_URL` | `http://127.0.0.1:8000/api` | Base URL of the API, without a trailing slash |
 
+`frontend/.env` is separate from `backend/.env`. Anything starting with `VITE_` is
+included in the browser bundle, so never put secrets in it.
 
+## Features
 
+- Register, log in and log out. The session is restored after a page reload.
+- Analyze a GitHub repository and see scores, strengths, weaknesses, recommendations and the summary.
+- List your analyzed repositories (paginated) and view each one's history with a score chart.
+- Compare 2 to 4 repositories side by side, with the winner of each dimension.
 
+## Security notes
 
+- The access token lives only in memory. The refresh token is kept in `sessionStorage`
+  (cleared when the tab closes). An XSS attack could read it, so all API text is rendered as
+  plain React text (never `dangerouslySetInnerHTML`) and GitHub links are checked with
+  `isSafeGithubUrl`. The stricter alternative is an HttpOnly cookie, which needs backend changes.
+- The token is only sent to API paths: `buildUrl` rejects external URLs.
+- Token refresh is single-flight, because the backend rotates refresh tokens.
+- In production, serve the site over HTTPS with these headers:
+  `Content-Security-Policy: default-src 'self'; connect-src 'self' <API URL>; frame-ancestors 'none'`
+  and `X-Content-Type-Options: nosniff`. A CSP is not set in `index.html` because it breaks the
+  Vite dev server.
 
-</div>
+## Project structure
 
-Overview:
+| Folder | Contents |
+|---|---|
+| `src/lib` | Pure, tested logic: API client, token store, validation, formatting |
+| `src/context` | Authentication state |
+| `src/components` | Reusable UI pieces |
+| `src/pages` | One component per route |
 
-AI Repository Analyzer is a backend-oriented platform designed to programmatically inspect GitHub repositories and transform repository data into structured technical insights.
-
-The system combines GitHub API integration, repository analysis services, statistical processing, technology detection, persistent storage, and AI-oriented services within a modular Django architecture.
-
-Rather than placing analysis logic directly inside API views, the application separates responsibilities into dedicated services, allowing the system to remain maintainable, testable, and extensible as more analysis capabilities are introduced.
-
-Current Development Stage
-
-Backend in active development — React frontend planned for a future phase.
-
-The current implementation focuses exclusively on the backend and its core analysis infrastructure.
-
-
-<br>
-
-
-Architecture:
-
-The backend follows a modular service-oriented approach in which each component has a clearly defined responsibility.
-
-                         ┌──────────────────────┐
-                         │   GitHub Repository  │
-                         │        URL           │
-                         └──────────┬───────────┘
-                                    │
-                                    ▼
-                         ┌──────────────────────┐
-                         │     REST API         │
-                         │   Django REST        │
-                         │     Framework        │
-                         └──────────┬───────────┘
-                                    │
-                                    ▼
-                         ┌──────────────────────┐
-                         │    Analyzer Service  │
-                         │   Analysis Pipeline  │
-                         └──────────┬───────────┘
-                                    │
-              ┌─────────────────────┼─────────────────────┐
-              │                     │                     │
-              ▼                     ▼                     ▼
-      ┌───────────────┐     ┌───────────────┐     ┌───────────────┐
-      │ GitHub        │     │ Repository    │     │ Technology    │
-      │ Service       │     │ Statistics    │     │ Analysis      │
-      │               │     │ Service       │     │               │
-      └───────┬───────┘     └───────┬───────┘     └───────┬───────┘
-              │                     │                     │
-              └─────────────────────┼─────────────────────┘
-                                    │
-                                    ▼
-                         ┌──────────────────────┐
-                         │      PostgreSQL      │
-                         │     Persistence      │
-                         └──────────┬───────────┘
-                                    │
-                                    ▼
-                         ┌──────────────────────┐
-                         │   Structured API     │
-                         │      Response        │
-                         └──────────────────────┘
-
-This architecture makes it possible to introduce additional analysis engines and AI capabilities without coupling them directly to the HTTP layer.
-
-
-<br>
-
-
-Technology Analysis:
-
-The backend is designed to identify and organize technologies associated with a repository.
-
-Technology information can be categorized into areas such as:
-
-Languages
-Frameworks
-Libraries
-Development Tools
-Application Domains
-
-This information contributes to the identification of the repository's primary technology stack.
-
-
-<br>
-
-
-Repository Statistics:
-
-Repository statistics are processed through a dedicated service rather than directly inside the API layer.
-
-This separation allows statistical calculations and repository metrics to evolve independently from request handling.
-
-Potential analysis dimensions include:
-
-Repository size
-Stars and forks
-Language distribution
-Commit activity
-Repository age
-Development activity
-Contribution-related metrics
-
-
-<br>
-
-
-Author:
-
-<div align="center">
-
-Juan Diego Corella Camacho
-
-Full Stack Developer · Backend Development · AI Integration
-
-Python · Django · REST APIs · PostgreSQL · React
-
-</div>
-
-<div align="center">
-
-AI Repository Analyzer
-
-Turning repository data into structured technical insights.
-
-</div>
+Tests use the built-in Node runner: `npm test`.
