@@ -2,7 +2,8 @@
 
 Base URL (development): `http://127.0.0.1:8000/api/`
 
-All endpoints except the root need a JWT access token:
+All endpoints except the ones under `/auth/` (register, login and refresh)
+need a JWT access token:
 
 ```
 Authorization: Bearer <access_token>
@@ -22,6 +23,26 @@ Errors always use this shape (the text of internal errors is never exposed):
 | 429 | (DRF) | You exceeded your usage limit. Check the `Retry-After` header |
 | 502 | `github_request_failed` / `github_upstream_access_error` / `github_service_error` | GitHub failed |
 | 503 | `github_rate_limit_exceeded` | GitHub is limiting the shared quota. Has `Retry-After` and `retry_after_seconds` |
+
+## Authentication (`/api/auth/`)
+
+| Endpoint | Body | Answer |
+|---|---|---|
+| `POST /auth/register/` | `username` (3 to 30 letters, numbers, `.`, `-`, `_`), `email` (optional), `password` | `201` with `id`, `username`, `email` |
+| `POST /auth/token/` | `username`, `password` | `200` with `access` (valid 15 minutes) and `refresh` (valid 1 day) |
+| `POST /auth/token/refresh/` | `refresh` | `200` with a new `access` and a new `refresh`. The old refresh token stops working |
+| `POST /auth/logout/` (needs token) | `refresh` | `204`. That refresh token is invalidated |
+| `GET /auth/me/` (needs token) | none | `id`, `username`, `email` |
+
+- Passwords go through Django's validators (minimum length, common
+  passwords, only digits, similarity to the username). The error lists
+  what failed under `password`.
+- Wrong credentials always answer `401` with the same message, whether the
+  user exists or not.
+- Limits per IP: 10 logins per minute, 5 registrations per hour and 30
+  refreshes per minute (`429` when exceeded).
+- `ALLOW_REGISTRATION=false` in `.env` closes sign-ups (`403`,
+  code `registration_disabled`).
 
 ## POST `/analyze/`
 
