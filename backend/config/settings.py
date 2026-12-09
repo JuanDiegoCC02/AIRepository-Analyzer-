@@ -49,6 +49,7 @@ INSTALLED_APPS = [
 
     "rest_framework",
     "rest_framework_simplejwt",
+    "rest_framework_simplejwt.token_blacklist",
     "corsheaders",
 
     "api",
@@ -128,11 +129,8 @@ USE_I18N = True
 
 USE_TZ = True
 
-
-# Static files (CSS, JavaScript, Images)
 STATIC_URL = 'static/'
 
-# Comma separated list in .env, for example:
 CORS_ALLOWED_ORIGINS = [
     origin.strip()
     for origin in os.getenv(
@@ -149,8 +147,7 @@ REST_FRAMEWORK = {
     "EXCEPTION_HANDLER": (
         "api.exceptions.api_exception_handler.custom_exception_handler"
     ),
-    # Global limits (per user when logged in, per IP otherwise). Some
-    # endpoints add a stricter limit of their own (analyze, compare).
+
     "DEFAULT_THROTTLE_CLASSES": (
         "rest_framework.throttling.AnonRateThrottle",
         "rest_framework.throttling.UserRateThrottle",
@@ -161,18 +158,15 @@ REST_FRAMEWORK = {
     },
 }
 
-# Seconds the data collected from GitHub is reused when the repository was
-# not pushed to (0 disables the cache). It uses the default local-memory
-# cache of Django, so each server process keeps its own copy.
+
 GITHUB_RESOURCES_CACHE_SECONDS = os.getenv(
     "GITHUB_RESOURCES_CACHE_SECONDS",
     "900",
 )
 
 
-# --- AI summary ---
-# Off by default. Needs AI_SUMMARY_ENABLED=true and the key of the chosen
-# provider in .env (GEMINI_API_KEY for gemini, ANTHROPIC_API_KEY for anthropic).
+#  AI summary 
+
 AI_SUMMARY_ENABLED = os.getenv("AI_SUMMARY_ENABLED", "False").lower() in ("true", "1", "yes")
 AI_PROVIDER = os.getenv("AI_PROVIDER", "gemini")
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
@@ -184,9 +178,7 @@ AI_MAX_TOKENS = os.getenv("AI_MAX_TOKENS", "1024")
 AI_MAX_CALLS_PER_HOUR = os.getenv("AI_MAX_CALLS_PER_HOUR", "60")
 
 
-# --- Production protections ---
-# Only active when PRODUCTION=true. Behind a proxy that terminates HTTPS
-# (Render, Railway, Nginx...) the proxy must send X-Forwarded-Proto.
+#  Production protections 
 if PRODUCTION:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     SECURE_SSL_REDIRECT = True
@@ -196,3 +188,25 @@ if PRODUCTION:
     SECURE_HSTS_INCLUDE_SUBDOMAINS = True
     SECURE_CONTENT_TYPE_NOSNIFF = True
     X_FRAME_OPTIONS = "DENY"
+
+
+#  Authentication 
+from datetime import timedelta
+
+# Set ALLOW_REGISTRATION=false in .env to close public sign-ups.
+ALLOW_REGISTRATION = os.getenv("ALLOW_REGISTRATION", "True").lower() in (
+    "true",
+    "1",
+    "yes",
+)
+
+SIMPLE_JWT = {
+    # A stolen access token stops working after 15 minutes.
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=15),
+    "REFRESH_TOKEN_LIFETIME": timedelta(days=1),
+    # Every refresh returns a new refresh token and blacklists the old one.
+    "ROTATE_REFRESH_TOKENS": True,
+    "BLACKLIST_AFTER_ROTATION": True,
+    "UPDATE_LAST_LOGIN": True,
+}
+
