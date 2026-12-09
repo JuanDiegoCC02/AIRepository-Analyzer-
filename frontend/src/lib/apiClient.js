@@ -23,9 +23,7 @@ export function setSessionExpiredHandler(handler) {
   sessionExpiredHandler = typeof handler === "function" ? handler : () => {};
 }
 
-// ---------------------------------------------------------------------------
 // Reading errors
-// ---------------------------------------------------------------------------
 
 function clip(text) {
   return String(text).slice(0, MAX_MESSAGE_LENGTH);
@@ -122,9 +120,7 @@ export function toApiError(response, body) {
   });
 }
 
-// ---------------------------------------------------------------------------
 // Sending requests
-// ---------------------------------------------------------------------------
 
 function buildUrl(path, params) {
   // Only paths of this API are allowed: the token is never sent anywhere else.
@@ -210,17 +206,14 @@ function expireSession() {
   sessionExpiredHandler();
 }
 
-// ---------------------------------------------------------------------------
-// Refreshing the access token
-// ---------------------------------------------------------------------------
 
-/**
- * Exchanges the refresh token for new tokens.
- *
- * Returns true when it worked and false when there is no valid session.
- * Several requests can fail with 401 at the same time: they all share ONE
- * refresh. This matters because the backend rotates refresh tokens: sending
- * the same one twice would invalidate the session.
+// Refreshing the access token
+
+/*
+ Exchanges the refresh token for new tokens.
+ Several requests can fail with 401 at the same time: they all share ONE
+ refresh. This matters because the backend rotates refresh tokens: sending
+ the same one twice would invalidate the session.
  */
 export function refreshAccessToken() {
   if (refreshPromise) return refreshPromise;
@@ -262,9 +255,7 @@ export function refreshAccessToken() {
   return refreshPromise;
 }
 
-// ---------------------------------------------------------------------------
 // Public API
-// ---------------------------------------------------------------------------
 
 export async function apiRequest(path, options = {}) {
   const auth = options.auth !== false;
