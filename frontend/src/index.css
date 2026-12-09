@@ -1,0 +1,64 @@
+:root {
+  --bg: #f6f7f9; --surface: #fff; --text: #1d2230; --muted: #667085; --border: #d9dde5;
+  --primary: #2f5bea; --primary-text: #fff; --good: #1f9d55; --fair: #d99a00; --poor: #d64545; --none: #b0b6c3;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #14171f; --surface: #1d222d; --text: #e8eaf0; --muted: #98a1b3; --border: #343b4b; --primary: #6c8cff; --primary-text: #0f1320; }
+}
+
+* { box-sizing: border-box; }
+
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
+a { color: var(--primary); }
+
+h1 { font-size: 1.6rem; margin: 0; } h2 { font-size: 1.25rem; margin: 0 0 .5rem; } h3 { font-size: 1.05rem; margin: 0 0 .5rem; }
+.container { max-width: 1000px; margin: 0 auto; padding: 1rem; }
+
+.topbar { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.5rem; padding: .75rem 1rem; background: var(--surface); border-bottom: 1px solid var(--border); }
+.topbar nav { display: flex; gap: 1rem; flex: 1; flex-wrap: wrap; }
+.topbar nav a { text-decoration: none; color: var(--muted); padding: .25rem 0; }
+.topbar nav a.active { color: var(--text); border-bottom: 2px solid var(--primary); }
+
+.userbox { display: flex; align-items: center; gap: .75rem; }
+.stack { display: flex; flex-direction: column; gap: 1rem; }
+.row { display: flex; gap: .75rem; align-items: flex-end; flex-wrap: wrap; } .grow { flex: 1; min-width: 220px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1rem; }
+.list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: .75rem; }
+.card p { margin: .35rem 0; } .card ul { margin: .25rem 0; padding-left: 1.25rem; }
+.muted { color: var(--muted); font-size: .9rem; } .prewrap { white-space: pre-wrap; }
+
+label { display: flex; flex-direction: column; gap: .3rem; font-size: .95rem; }
+input { padding: .6rem .7rem; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; width: 100%; }
+input[aria-invalid="true"] { border-color: var(--poor); }
+
+.btn { padding: .55rem 1rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; cursor: pointer; }
+.btn-primary { background: var(--primary); color: var(--primary-text); border-color: var(--primary); }
+.btn-ghost { background: transparent; }
+.btn:disabled { opacity: .55; cursor: not-allowed; }
+
+.alert { padding: .75rem 1rem; border-radius: 8px; border: 1px solid; } .alert p { margin: 0; } .alert ul { margin: .4rem 0 0; padding-left: 1.2rem; }
+.alert-error { border-color: var(--poor); background: color-mix(in srgb, var(--poor) 12%, var(--surface)); }
+.alert-warn { border-color: var(--fair); background: color-mix(in srgb, var(--fair) 14%, var(--surface)); }
+.field-error { color: var(--poor); margin: 0; }
+.badge { display: inline-block; padding: .1rem .6rem; border: 1px solid var(--border); border-radius: 999px; font-size: .85rem; }
+.badge-warn { border-color: var(--fair); }
+.auth { max-width: 420px; margin: 3rem auto; padding: 0 1rem; }
+.loading { display: flex; align-items: center; gap: .6rem; color: var(--muted); }
+.spinner { width: 1.1rem; height: 1.1rem; border: 2px solid var(--border); border-top-color: var(--primary); border-radius: 50%; animation: spin .8s linear infinite; }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
+
+.scorebar-head { display: flex; justify-content: space-between; }
+.scorebar-track { height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; }
+.scorebar-fill { height: 100%; } .tone-good { background: var(--good); } .tone-fair { background: var(--fair); } .tone-poor { background: var(--poor); } .tone-none { background: var(--none); }
+
+.sparkline { width: 100%; max-width: 420px; height: auto; color: var(--primary); }
+.table-wrap { overflow-x: auto; } table { border-collapse: collapse; width: 100%; font-size: .92rem; }
+th, td { padding: .45rem .6rem; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+td.winner { font-weight: 700; color: var(--good); }
+.pagination { display: flex; align-items: center; justify-content: center; gap: 1rem; margin-top: .5rem; }
