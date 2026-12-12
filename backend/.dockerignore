@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+venv/
+.venv/
+__pycache__/
+*.pyc
+*.sqlite3
+.git
+.gitignore
+Dockerfile
+.dockerignore
