@@ -107,6 +107,7 @@ class RegisterTests(AuthTestCase):
     def test_invalid_usernames_are_rejected(self):
         for username in ("ab", "x" * 31, "bad name", "evil<script>", "a/b", ""):
             with self.subTest(username=username):
+                cache.clear()  
                 response = self.register(username=username)
 
                 self.assertEqual(
