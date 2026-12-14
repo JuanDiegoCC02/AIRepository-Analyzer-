@@ -157,6 +157,7 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_RATES": {
         "anon": "100/hour",
         "user": "1000/hour",
+        "NUM_PROXIES": int(os.getenv("NUM_PROXIES", "0")),
     },
 }
 
@@ -212,3 +213,32 @@ SIMPLE_JWT = {
     "UPDATE_LAST_LOGIN": True,
 }
 
+
+# The health check is called over plain HTTP from inside the container, so it
+# must not be redirected to HTTPS when PRODUCTION=true.
+SECURE_REDIRECT_EXEMPT = [r"^api/health/$"]
+
+# Public origin(s) for POST requests to the Django admin over HTTPS, e.g.
+# CSRF_TRUSTED_ORIGINS=https://analyzer.example.com
+CSRF_TRUSTED_ORIGINS = [
+    origin.strip()
+    for origin in os.getenv("CSRF_TRUSTED_ORIGINS", "").split(",")
+    if origin.strip()
+]
+
+# Logs go to the console (docker compose logs). Secrets are never logged:
+# tokens travel in headers and the logging code does not print them.
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {
+        "standard": {"format": "%(asctime)s %(levelname)s %(name)s: %(message)s"},
+    },
+    "handlers": {
+        "console": {"class": "logging.StreamHandler", "formatter": "standard"},
+    },
+    "root": {
+        "handlers": ["console"],
+        "level": os.getenv("LOG_LEVEL", "INFO"),
+    },
+}
