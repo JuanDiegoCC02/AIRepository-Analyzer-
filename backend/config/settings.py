@@ -174,11 +174,14 @@ AI_SUMMARY_ENABLED = os.getenv("AI_SUMMARY_ENABLED", "False").lower() in ("true"
 AI_PROVIDER = os.getenv("AI_PROVIDER", "gemini")
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
 ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", "")
-AI_MODEL = os.getenv("AI_MODEL", "")  # empty = default model of the provider
+AI_MODEL = os.getenv("AI_MODEL", "")  
 AI_SUMMARY_LANGUAGE = os.getenv("AI_SUMMARY_LANGUAGE", "English")
 AI_TIMEOUT_SECONDS = os.getenv("AI_TIMEOUT_SECONDS", "20")
 AI_MAX_TOKENS = os.getenv("AI_MAX_TOKENS", "1024")
 AI_MAX_CALLS_PER_HOUR = os.getenv("AI_MAX_CALLS_PER_HOUR", "60")
+AI_MAX_RETRIES = os.getenv("AI_MAX_RETRIES", "1")
+AI_RETRY_MAX_WAIT_SECONDS = os.getenv("AI_RETRY_MAX_WAIT_SECONDS", "5")
+
 
 
 #  Production protections 
