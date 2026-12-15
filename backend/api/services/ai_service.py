@@ -1,5 +1,6 @@
 import logging
 import re
+import time
 
 import requests
 from django.conf import settings
@@ -56,8 +57,13 @@ class AIClient:
       - the API key only comes from the environment (settings) and is
         sent only in a header (never in the URL); it is never logged or put
         in an exception;
-      - there is a timeout, no redirects and no retries, so a slow
-        provider can delay an analysis by at most AI_TIMEOUT_SECONDS.
+      - there is a timeout and no redirects;
+      - a temporary failure of the provider (429, 500, 502, 503, 504, 529)
+        is retried at most AI_MAX_RETRIES times (default 1, never more
+        than 2) after a short wait. Timeouts and connection errors are NOT
+        retried, and neither is a wait longer than AI_RETRY_MAX_WAIT_SECONDS
+        (for example an exhausted daily quota). The AI call can therefore
+        take at most (1 + retries) x AI_TIMEOUT_SECONDS plus the waits.
     """
 
     PROVIDERS = ("gemini", "anthropic")
@@ -75,6 +81,9 @@ class AIClient:
         "anthropic": "claude-haiku-5-5",
     }
     MODEL_PATTERN = re.compile(r"[A-Za-z0-9._-]{1,64}")
+
+    RETRYABLE_STATUSES = frozenset({429, 500, 502, 503, 504, 529})
+    BACKOFF_SECONDS = 1.5
 
     @classmethod
     def provider(cls):
@@ -114,22 +123,22 @@ class AIClient:
 
     @classmethod
     def max_tokens(cls):
-        # Gemini "thinking" models count their reasoning inside this
-        # limit, so the default leaves room for it.
         return read_int_setting("AI_MAX_TOKENS", 1024, 50, 4000)
 
     @classmethod
+    def max_retries(cls):
+        return read_int_setting("AI_MAX_RETRIES", 1, 0, 2)
+
+    @classmethod
+    def retry_max_wait(cls):
+        return read_int_setting("AI_RETRY_MAX_WAIT_SECONDS", 5, 0, 15)
+
+    @classmethod
     def is_enabled(cls):
-        """True only when AI is switched on AND an API key exists."""
         return read_bool_setting("AI_SUMMARY_ENABLED") and bool(cls.api_key())
 
     @classmethod
     def complete(cls, system, user_message):
-        """
-        Send one request and return {"text": str, "truncated": bool}.
-
-        Raises AIServiceError for any failure.
-        """
         key = cls.api_key()
 
         if not key:
@@ -159,14 +168,34 @@ class AIClient:
                 "The AI provider returned an unexpected response."
             ) from None
 
-    # ------------------------------------------------------------------
     # Transport
-    # ------------------------------------------------------------------
+    @staticmethod
+    def _sleep(seconds):
+        time.sleep(seconds)
 
     @classmethod
-    def _post(cls, url, headers, payload):
+    def _retry_delay(cls, response, attempt):
+        raw = None
+
         try:
-            response = requests.post(
+            raw = response.headers.get("Retry-After")
+        except AttributeError:
+            pass
+
+        if isinstance(raw, str) and raw.strip().isdigit():
+            delay = float(raw.strip())
+        else:
+            delay = cls.BACKOFF_SECONDS * (2 ** attempt)
+
+        if delay > cls.retry_max_wait():
+            return None
+
+        return delay
+
+    @classmethod
+    def _send(cls, url, headers, payload):
+        try:
+            return requests.post(
                 url,
                 json=payload,
                 headers=headers,
@@ -178,9 +207,35 @@ class AIClient:
         except requests.RequestException:
             raise AIServiceError("The AI provider is unreachable.") from None
 
-        if response.status_code != 200:
+    @classmethod
+    def _post(cls, url, headers, payload):
+        attempt = 0
+
+        while True:
+            response = cls._send(url, headers, payload)
+            status = response.status_code
+
+            if status == 200:
+                break
+
+            if status in cls.RETRYABLE_STATUSES and attempt < cls.max_retries():
+                delay = cls._retry_delay(response, attempt)
+
+                if delay is not None:
+                    logger.warning(
+                        "The AI provider answered with status %s; "
+                        "retrying in %.1f s (retry %s of %s).",
+                        status,
+                        delay,
+                        attempt + 1,
+                        cls.max_retries(),
+                    )
+                    cls._sleep(delay)
+                    attempt += 1
+                    continue
+
             raise AIServiceError(
-                f"The AI provider answered with status {response.status_code}."
+                f"The AI provider answered with status {status}."
             )
 
         try:
@@ -190,10 +245,7 @@ class AIClient:
                 "The AI provider returned an unexpected response."
             ) from None
 
-    # ------------------------------------------------------------------
     # Gemini
-    # ------------------------------------------------------------------
-
     @classmethod
     def _gemini_request(cls, key, system, user_message):
         url = cls.GEMINI_URL.format(model=cls.model())
@@ -216,7 +268,6 @@ class AIClient:
 
     @staticmethod
     def _parse_gemini(data):
-        # Without candidates Gemini blocked the prompt (promptFeedback).
         candidate = data["candidates"][0]
         parts = candidate["content"]["parts"]
 
@@ -236,10 +287,7 @@ class AIClient:
             "truncated": candidate.get("finishReason") != "STOP",
         }
 
-    # ------------------------------------------------------------------
     # Anthropic
-    # ------------------------------------------------------------------
-
     @classmethod
     def _anthropic_request(cls, key, system, user_message):
         headers = {

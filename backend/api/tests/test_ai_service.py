@@ -258,8 +258,9 @@ class CommonFailureTests(SimpleTestCase):
             for status in (400, 401, 403, 429, 500, 503, 529):
                 with self.subTest(provider=provider, status=status):
                     with patch(POST, return_value=response(status=status)):
-                        with self.assertRaises(AIServiceError) as context:
-                            self.call(provider)
+                        with patch.object(AIClient, "_sleep"):
+                            with self.assertRaises(AIServiceError) as context:
+                                self.call(provider)
 
                     self.assertIn(str(status), str(context.exception))
 
@@ -280,3 +281,150 @@ class CommonFailureTests(SimpleTestCase):
                         self.call(provider)
 
                 self.assertNotIn("secret", str(context.exception))
+
+
+def retry_settings(**extra):
+    values = dict(
+        AI_PROVIDER="gemini",
+        GEMINI_API_KEY="g-secret",
+        AI_MODEL="gemini-test",
+    )
+    values.update(extra)
+    return configure(**values)
+
+
+def answer(status, retry_after=None):
+    mock = response(status=status, payload=gemini_payload("Recovered"))
+    mock.headers = {"Retry-After": retry_after} if retry_after else {}
+    return mock
+
+
+class RetryTests(SimpleTestCase):
+
+    def run_client(self, side_effect, **settings_values):
+        with retry_settings(**settings_values):
+            with patch(POST, side_effect=side_effect) as post:
+                with patch.object(AIClient, "_sleep") as sleep:
+                    try:
+                        result = AIClient.complete("system", "user")
+                        error = None
+                    except AIServiceError as exc:
+                        result, error = None, exc
+
+        return result, error, post, sleep
+
+    def test_a_temporary_failure_is_retried_once_and_can_recover(self):
+        for status in (429, 500, 502, 503, 504, 529):
+            with self.subTest(status=status):
+                result, error, post, sleep = self.run_client(
+                    [answer(status), answer(200)],
+                )
+
+                self.assertIsNone(error)
+                self.assertEqual(result["text"], "Recovered")
+                self.assertEqual(post.call_count, 2)
+                sleep.assert_called_once_with(1.5)
+
+    def test_it_gives_up_after_the_allowed_retries(self):
+        result, error, post, sleep = self.run_client(
+            [answer(503), answer(503)],
+        )
+
+        self.assertIsNone(result)
+        self.assertIn("503", str(error))
+        self.assertEqual(post.call_count, 2)
+        self.assertEqual(sleep.call_count, 1)
+
+    def test_other_errors_are_never_retried(self):
+        for status in (400, 401, 403, 404):
+            with self.subTest(status=status):
+                result, error, post, sleep = self.run_client(
+                    [answer(status), answer(200)],
+                )
+
+                self.assertIn(str(status), str(error))
+                self.assertEqual(post.call_count, 1)
+                sleep.assert_not_called()
+
+    def test_retries_can_be_switched_off(self):
+        result, error, post, sleep = self.run_client(
+            [answer(503), answer(200)],
+            AI_MAX_RETRIES="0",
+        )
+
+        self.assertIn("503", str(error))
+        self.assertEqual(post.call_count, 1)
+        sleep.assert_not_called()
+
+    def test_retries_have_a_hard_limit_of_two(self):
+        result, error, post, sleep = self.run_client(
+            [answer(503)] * 5,
+            AI_MAX_RETRIES="99",
+            AI_RETRY_MAX_WAIT_SECONDS="15",
+        )
+
+        self.assertIn("503", str(error))
+        self.assertEqual(post.call_count, 3)
+        self.assertEqual(
+            [call.args[0] for call in sleep.call_args_list],
+            [1.5, 3.0],
+        )
+
+    def test_a_short_retry_after_is_respected(self):
+        result, error, post, sleep = self.run_client(
+            [answer(429, retry_after="2"), answer(200)],
+        )
+
+        self.assertIsNone(error)
+        sleep.assert_called_once_with(2.0)
+
+    def test_a_long_wait_is_not_worth_it(self):
+        # Typical of an exhausted quota: do not delay the analysis.
+        result, error, post, sleep = self.run_client(
+            [answer(429, retry_after="3600"), answer(200)],
+        )
+
+        self.assertIn("429", str(error))
+        self.assertEqual(post.call_count, 1)
+        sleep.assert_not_called()
+
+    def test_an_unreadable_retry_after_uses_the_normal_backoff(self):
+        for value in ("soon", "-5", "1.5", ""):
+            with self.subTest(value=value):
+                result, error, post, sleep = self.run_client(
+                    [answer(503, retry_after=value or None), answer(200)],
+                )
+
+                self.assertIsNone(error)
+                sleep.assert_called_once_with(1.5)
+
+    def test_timeouts_and_connection_errors_are_not_retried(self):
+        for error_type in (requests.Timeout, requests.ConnectionError):
+            with self.subTest(error=error_type.__name__):
+                result, error, post, sleep = self.run_client(
+                    [error_type(), answer(200)],
+                )
+
+                self.assertIsInstance(error, AIServiceError)
+                self.assertEqual(post.call_count, 1)
+                sleep.assert_not_called()
+
+    def test_the_log_shows_the_status_but_never_the_key(self):
+        with self.assertLogs("api.services.ai_service", level="WARNING") as logs:
+            self.run_client([answer(503), answer(200)])
+
+        output = " ".join(logs.output)
+
+        self.assertIn("503", output)
+        self.assertNotIn("g-secret", output)
+
+    def test_every_attempt_keeps_the_safety_rules(self):
+        result, error, post, sleep = self.run_client(
+            [answer(503), answer(200)],
+        )
+
+        for call in post.call_args_list:
+            self.assertIs(call.kwargs["allow_redirects"], False)
+            self.assertEqual(call.kwargs["timeout"], 20)
+            self.assertNotIn("g-secret", call.args[0])
+            self.assertEqual(call.kwargs["headers"]["x-goog-api-key"], "g-secret")
