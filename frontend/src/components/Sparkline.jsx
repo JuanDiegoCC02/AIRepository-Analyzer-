@@ -1,6 +1,6 @@
 import { cleanScore } from "../lib/format.js";
 
-
+/** Minimal SVG line chart of scores (0-100), oldest first. */
 export default function Sparkline({ values, label = "Evolución del puntaje" }) {
   const points = (Array.isArray(values) ? values : []).map(cleanScore).filter((v) => v !== null);
 

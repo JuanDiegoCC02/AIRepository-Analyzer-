@@ -1,6 +1,6 @@
 import { ApiError } from "../lib/apiClient.js";
 
-// Shows an error as plain text. 
+/** Shows an error as plain text (never as HTML). */
 export default function ErrorBanner({ error }) {
   if (!error) return null;
 
