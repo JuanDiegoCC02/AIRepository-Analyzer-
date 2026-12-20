@@ -28,6 +28,7 @@ function clip(text) {
   return String(text).slice(0, MAX_MESSAGE_LENGTH);
 }
 
+// Turns any DRF error value into a flat list of strings.
 function collectMessages(value) {
   if (typeof value === "string") return [clip(value)];
   if (Array.isArray(value)) return value.flatMap(collectMessages);
@@ -62,6 +63,7 @@ export function toApiError(response, body) {
   const retryAfter = parseRetryAfter(response, body);
   const error = body && typeof body === "object" ? body.error : null;
 
+  // Errors of this API: { "error": { "code", "message", ... } }
   if (error && typeof error === "object") {
     const details = {};
 
@@ -78,6 +80,7 @@ export function toApiError(response, body) {
     });
   }
 
+  // { "detail": "..." } (login failures, throttling, permissions)
   if (body && typeof body.detail === "string") {
     return new ApiError({
       status,
@@ -87,6 +90,7 @@ export function toApiError(response, body) {
     });
   }
 
+  // Validation errors: { "field": ["message"], ... }
   if (body && typeof body === "object" && !Array.isArray(body)) {
     const fields = {};
 
@@ -117,10 +121,12 @@ export function toApiError(response, body) {
 
 // Sending requests
 function buildUrl(path, params) {
+  // Only paths of this API are allowed: the token is never sent anywhere else.
   if (typeof path !== "string" || !path.startsWith("/") || path.startsWith("//")) {
     throw new ApiError({ code: "invalid_path", message: "Ruta de API inválida." });
   }
 
+  // API_BASE_URL can be relative ("/api", behind the same-origin proxy).
   const origin = globalThis.location?.origin;
   const url = new URL(`${API_BASE_URL}${path}`, origin);
 
@@ -201,6 +207,14 @@ function expireSession() {
 }
 
 // Refreshing the access token
+/*
+  Exchanges the refresh token for new tokens.
+ 
+  Returns true when it worked and false when there is no valid session.
+  Several requests can fail with 401 at the same time: they all share ONE
+  refresh. This matters because the backend rotates refresh tokens: sending
+  the same one twice would invalidate the session.
+ */
 export function refreshAccessToken() {
   if (refreshPromise) return refreshPromise;
 
@@ -231,6 +245,7 @@ export function refreshAccessToken() {
         return false;
       }
 
+      // Temporary problem (429, 5xx): keep the session, report the error.
       throw toApiError(response, await readBody(response));
     } finally {
       refreshPromise = null;

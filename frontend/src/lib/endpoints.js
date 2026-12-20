@@ -2,7 +2,6 @@ import { api, refreshAccessToken } from "./apiClient.js";
 import * as tokens from "./tokenStore.js";
 
 // Session
-
 export async function login(username, password) {
   const data = await api.post(
     "/auth/token/",
@@ -27,7 +26,7 @@ export function fetchMe() {
   return api.get("/auth/me/");
 }
 
-/** Brings back the session after a page reload. Returns the user or null. */
+// Brings back the session after a page reload. Returns the user or null. 
 export async function restoreSession() {
   if (!tokens.getRefreshToken()) return null;
 
@@ -54,7 +53,6 @@ export async function logout() {
 }
 
 // Repositories
-
 export function analyzeRepository(repositoryUrl, signal) {
   return api.post("/analyze/", { repository_url: repositoryUrl }, { signal });
 }

@@ -7,6 +7,7 @@ export const DIMENSIONS = [
   { key: "community", label: "Comunidad" },
 ];
 
+// Same cut-off points as the backend (ScoreBands).
 export const STRENGTH_SCORE = 80;
 export const WEAKNESS_SCORE = 60;
 
@@ -25,6 +26,7 @@ const TRENDS = {
   Stable: "Estable",
 };
 
+// A finite number between 0 and 100, or null. 
 export function cleanScore(value) {
   if (typeof value !== "number" || !Number.isFinite(value)) return null;
 
@@ -66,11 +68,15 @@ export function formatDate(value) {
   }).format(date);
 }
 
+// Text from the API, or "" when it is not text. 
 export function text(value) {
   return typeof value === "string" ? value : "";
 }
 
-
+/*
+  Recommendations arrive as a list in a fresh analysis and as one text
+  (one per line) when they are read from the history.
+ */
 export function toList(value) {
   const items = Array.isArray(value)
     ? value
