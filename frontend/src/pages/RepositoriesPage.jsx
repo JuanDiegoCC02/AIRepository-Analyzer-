@@ -1,65 +1,89 @@
-import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { useMemo, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 
 import ErrorBanner from "../components/ErrorBanner.jsx";
-import Loading from "../components/Loading.jsx";
 import Pagination from "../components/Pagination.jsx";
+import Badge from "../components/ui/Badge.jsx";
+import EmptyState from "../components/ui/EmptyState.jsx";
+import PageHeader from "../components/ui/PageHeader.jsx";
+import { SkeletonList } from "../components/ui/Skeleton.jsx";
+import { useAsync } from "../hooks/useAsync.js";
+import { useDocumentTitle } from "../hooks/useDocumentTitle.js";
 import { listRepositories } from "../lib/endpoints.js";
 import { formatDate, formatNumber, text } from "../lib/format.js";
+import { ROUTES } from "../lib/routes.js";
+import { MAX_COMPARE, MIN_COMPARE, isSafeGithubUrl } from "../lib/validation.js";
 
 const LIMIT = 10;
 
 export default function RepositoriesPage() {
+  useDocumentTitle("Mis repositorios");
+
+  const navigate = useNavigate();
   const [offset, setOffset] = useState(0);
-  const [data, setData] = useState(null);
-  const [error, setError] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [query, setQuery] = useState("");
+  const [selected, setSelected] = useState({}); // id -> html_url
+  const { data, error, loading } = useAsync((signal) => listRepositories({ limit: LIMIT, offset }, signal), [offset]);
 
-  useEffect(() => {
-    const controller = new AbortController();
+  const repositories = useMemo(() => (Array.isArray(data?.repositories) ? data.repositories : []), [data]);
+  const visible = useMemo(() => {
+    const term = query.trim().toLowerCase();
 
-    listRepositories({ limit: LIMIT, offset }, controller.signal)
-      .then((body) => {
-        setData(body);
-        setError(null);
-      })
-      .catch((err) => {
-        if (err?.code !== "aborted") setError(err);
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
-      });
+    return term ? repositories.filter((repo) => `${text(repo.full_name)} ${text(repo.description)} ${text(repo.language)}`.toLowerCase().includes(term)) : repositories;
+  }, [repositories, query]);
+  const chosen = Object.values(selected);
 
-    return () => controller.abort();
-  }, [offset]);
+  function toggle(repo) {
+    setSelected((current) => {
+      const next = { ...current };
 
-  function changePage(next) {
-    setLoading(true);
-    setOffset(next);
+      if (next[repo.id]) delete next[repo.id];
+      else if (Object.keys(next).length < MAX_COMPARE && isSafeGithubUrl(repo.html_url)) next[repo.id] = repo.html_url;
+
+      return next;
+    });
   }
-
-  const repositories = Array.isArray(data?.repositories) ? data.repositories : [];
 
   return (
     <div className="stack">
-      <h1>Mis repositorios</h1>
+      <PageHeader
+        title="Mis repositorios"
+        description="Los repositorios que has analizado, del más reciente al más antiguo."
+        actions={
+          <button type="button" className="btn btn-primary" disabled={chosen.length < MIN_COMPARE} onClick={() => navigate(ROUTES.compare, { state: { urls: chosen } })}>
+            Comparar seleccionados ({chosen.length})
+          </button>
+        }
+      />
+      <div className="field">
+        <label htmlFor="search">Buscar en esta página</label>
+        <input id="search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Nombre, descripción o lenguaje" maxLength={100} />
+      </div>
+      <p className="hint">Marca de {MIN_COMPARE} a {MAX_COMPARE} repositorios para compararlos.</p>
+
       <ErrorBanner error={error} />
-      {loading && <Loading />}
+      {loading && <SkeletonList />}
       {!loading && !error && repositories.length === 0 && (
-        <p className="muted">Aún no has analizado ningún repositorio. <Link to="/">Analiza el primero</Link>.</p>
+        <EmptyState title="Aún no has analizado repositorios" action={<Link className="btn btn-primary" to={ROUTES.analyze}>Analizar uno</Link>} />
       )}
+      {!loading && repositories.length > 0 && visible.length === 0 && <p className="muted">Ningún repositorio de esta página coincide con la búsqueda.</p>}
+
       <ul className="list">
-        {repositories.map((repo) => (
-          <li key={repo.id} className="card">
-            <Link to={`/repositories/${encodeURIComponent(repo.id)}`}><strong>{text(repo.full_name)}</strong></Link>
-            {text(repo.description) && <p>{text(repo.description)}</p>}
-            <p className="muted">
-              {text(repo.language) && <>{text(repo.language)} · </>}★ {formatNumber(repo.stars)} · Actualizado: {formatDate(repo.updated_at)}
-            </p>
+        {visible.map((repo) => (
+          <li key={repo.id} className="card repo-row">
+            <label className="check">
+              <input type="checkbox" checked={Boolean(selected[repo.id])} onChange={() => toggle(repo)} aria-label={`Seleccionar ${text(repo.full_name)} para comparar`} />
+            </label>
+            <div className="repo-main">
+              <Link to={ROUTES.repository(repo.id)}><strong>{text(repo.full_name)}</strong></Link>
+              {text(repo.description) && <p className="clamp">{text(repo.description)}</p>}
+              <p className="muted">★ {formatNumber(repo.stars)} · Actualizado: {formatDate(repo.updated_at)}</p>
+            </div>
+            {text(repo.language) && <Badge>{text(repo.language)}</Badge>}
           </li>
         ))}
       </ul>
-      <Pagination count={data?.count} limit={LIMIT} offset={offset} onChange={changePage} disabled={loading} />
+      <Pagination count={data?.count} limit={LIMIT} offset={offset} onChange={setOffset} disabled={loading} />
     </div>
   );
 }
