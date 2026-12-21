@@ -1,4 +1,4 @@
-  /* Design tokens*/
+/* Design tokens*/
 :root {
   --bg: #f5f6fb;
   --surface: #ffffff;
@@ -109,7 +109,8 @@
   --c6: #94a3b8;
 }
 
-  /* Base*/
+
+/*  Base */
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body {
@@ -137,7 +138,8 @@ ul, ol { margin: 0; padding-left: 1.2rem; }
 .prewrap { white-space: pre-wrap; }
 .plain { list-style: none; padding: 0; }
 
-  /* Layout*/
+
+/* Layout */
 .shell { min-height: 100vh; display: flex; flex-direction: column; }
 .shell > main { flex: 1; }
 .container { width: 100%; max-width: 1080px; margin: 0 auto; padding: var(--s5) var(--s4); }
@@ -182,7 +184,8 @@ ul, ol { margin: 0; padding-left: 1.2rem; }
 }
 .footer { padding: var(--s5) var(--s4); border-top: 1px solid var(--border); text-align: center; }
 
-  /* Controls*/
+
+/* Controls */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--s2);
   min-height: 40px; padding: var(--s2) var(--s4);
@@ -214,7 +217,8 @@ input[aria-invalid="true"] { border-color: var(--poor); }
 .strength { display: flex; flex-direction: column; gap: var(--s1); }
 .strength-0 { background: var(--poor); } .strength-1 { background: var(--poor); } .strength-2 { background: var(--fair); } .strength-3 { background: var(--good); } .strength-4 { background: var(--good); }
 
-   /*Cards, badges, alerts*/
+
+/* Cards, badges, alerts */
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--s5); box-shadow: var(--shadow); }
 .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s3); margin-bottom: var(--s4); }
 .card-title { font-size: var(--fs-lg); }
@@ -251,7 +255,8 @@ input[aria-invalid="true"] { border-color: var(--poor); }
 .progress-list { margin-top: var(--s4); color: var(--muted); font-size: var(--fs-sm); display: grid; gap: var(--s1); }
 .empty { display: flex; flex-direction: column; align-items: center; gap: var(--s2); text-align: center; padding: var(--s6) var(--s4); color: var(--muted); }
 
-   /*Lists, tables*/
+
+/* Lists, tables */
 .list { list-style: none; padding: 0; display: flex; flex-direction: column; gap: var(--s3); }
 .list-item { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); justify-content: space-between; }
 .repo-row { display: flex; align-items: center; gap: var(--s4); padding: var(--s4); }
@@ -266,7 +271,8 @@ thead th { color: var(--muted); font-weight: 600; }
 td.winner { font-weight: 700; color: var(--good); }
 .pagination { display: flex; align-items: center; justify-content: center; gap: var(--s4); margin-top: var(--s4); }
 
-  /*Charts*/
+
+/* Charts */
 .ring { position: relative; flex: none; }
 .ring svg { width: 100%; height: 100%; }
 .ring-track { fill: none; stroke: var(--ring-track); stroke-width: 12; }
@@ -300,7 +306,8 @@ i.radar-s0 { background: var(--c0); } i.radar-s1 { background: var(--c1); } i.ra
 .lang-0 { background: var(--c0); } .lang-1 { background: var(--c1); } .lang-2 { background: var(--c2); } .lang-3 { background: var(--c3); } .lang-4 { background: var(--c4); } .lang-5 { background: var(--c5); } .lang-6 { background: var(--c6); }
 .sparkline { width: 100%; max-width: 460px; height: auto; color: var(--accent); }
 
-  /* Analysis*/
+
+/* Analysis */
 .hero-grid { display: flex; align-items: center; gap: var(--s6); }
 @media (max-width: 640px) { .hero-grid { flex-direction: column; align-items: flex-start; } }
 .repo-name { font-size: var(--fs-xl); overflow-wrap: anywhere; }
@@ -331,7 +338,8 @@ a.person:hover { background: var(--surface-2); }
 .signal-head { display: flex; justify-content: space-between; gap: var(--s3); font-size: var(--fs-sm); margin-bottom: var(--s1); }
 .signal-evidence { color: var(--muted); font-size: var(--fs-xs); margin-top: var(--s1); overflow-wrap: anywhere; }
 
- /*Public pages*/
+
+/* Public pages */
 .hero { background: radial-gradient(1200px 400px at 80% -10%, var(--accent-soft), transparent), var(--bg); border-bottom: 1px solid var(--border); }
 .hero-inner { display: grid; grid-template-columns: 1.2fr 1fr; gap: var(--s6); align-items: center; padding-top: var(--s7); padding-bottom: var(--s7); }
 @media (max-width: 860px) { .hero-inner { grid-template-columns: minmax(0, 1fr); padding-top: var(--s6); padding-bottom: var(--s6); } }
