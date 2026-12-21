@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import {
+  isSafeAvatarUrl,
   isSafeGithubUrl,
   normalizeRepositoryUrl,
   validateComparisonUrls,
@@ -101,6 +102,25 @@ describe("isSafeGithubUrl", () => {
       {},
     ]) {
       assert.equal(isSafeGithubUrl(value), false, String(value));
+    }
+  });
+});
+
+describe("isSafeAvatarUrl", () => {
+  it("only accepts GitHub's avatar host over https", () => {
+    assert.equal(isSafeAvatarUrl("https://avatars.githubusercontent.com/u/1?v=4"), true);
+
+    for (const value of [
+      "http://avatars.githubusercontent.com/u/1",
+      "https://avatars.githubusercontent.com.evil.com/u/1",
+      "https://evil.com/avatars.githubusercontent.com",
+      "javascript:alert(1)",
+      "data:image/png;base64,AAAA",
+      "",
+      null,
+      42,
+    ]) {
+      assert.equal(isSafeAvatarUrl(value), false, String(value));
     }
   });
 });

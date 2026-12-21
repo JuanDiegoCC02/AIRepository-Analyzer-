@@ -1,14 +1,14 @@
-/* 
-Where the JWT tokens live.
- - The access token (15 minutes) is kept ONLY in memory: a variable of this
-   module. It disappears when the page is reloaded.
- - The refresh token (1 day) is kept in sessionStorage so a reload does not
-   close the session. sessionStorage is cleared when the tab is closed and is
-   not shared between tabs.
- - Trade-off: any script running on the page (XSS) could read sessionStorage.
- - That is why the app never renders GitHub text as HTML (see README). 
- - The stricter alternative is an HttpOnly cookie, which needs backend changes.
-*/
+// Where the JWT tokens live.
+//
+// - The access token (15 minutes) is kept ONLY in memory: a variable of this
+//   module. It disappears when the page is reloaded.
+// - The refresh token (1 day) is kept in sessionStorage so a reload does not
+//   close the session. sessionStorage is cleared when the tab is closed and is
+//   not shared between tabs.
+//
+// Trade-off: any script running on the page (XSS) could read sessionStorage.
+// That is why the app never renders GitHub text as HTML (see README). The
+// stricter alternative is an HttpOnly cookie, which needs backend changes.
 
 const REFRESH_KEY = "ara.refresh";
 
