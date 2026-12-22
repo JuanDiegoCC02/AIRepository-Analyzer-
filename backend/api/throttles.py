@@ -24,3 +24,15 @@ class AnalyzeRateThrottle(UserRateThrottle):
 
     scope = "analyze"
     rate = "60/hour"
+
+
+class JobReadThrottle(UserRateThrottle):
+    """
+    Limits how often a user can read the status of background jobs.
+
+    The frontend polls every few seconds while a job runs, so this limit
+    is much higher than the one for starting jobs.
+    """
+
+    scope = "job_read"
+    rate = "3000/hour"

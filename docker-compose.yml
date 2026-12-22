@@ -1,4 +1,5 @@
-
+# Run everything with:   docker compose up --build
+# Needs a .env file next to this one (copy .env.docker.example to .env).
 name: ai-repository-analyzer
 
 services:
@@ -33,6 +34,29 @@ services:
     cap_drop:
       - ALL
     # No "ports": only the frontend container (nginx) talks to it.
+
+  worker:
+    # Runs the queued analyses (same image as the backend, other command).
+    build: ./backend
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DB_HOST: db
+      DB_PORT: "5432"
+    entrypoint: ["python", "manage.py", "run_worker"]
+    # The image healthcheck probes the web server, which this container
+    # does not run.
+    healthcheck:
+      disable: true
+    depends_on:
+      backend:
+        # The backend applies the migrations before it becomes healthy.
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    # No "ports": nothing connects to the worker.
 
   frontend:
     build:
