@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 
 import AnalysisProgress from "../components/AnalysisProgress.jsx";
@@ -9,7 +9,8 @@ import Field from "../components/ui/Field.jsx";
 import PageHeader from "../components/ui/PageHeader.jsx";
 import { useToast } from "../context/useToast.js";
 import { useDocumentTitle } from "../hooks/useDocumentTitle.js";
-import { analyzeRepository } from "../lib/endpoints.js";
+import { useJobRunner } from "../hooks/useJobRunner.js";
+import { startAnalyzeJob } from "../lib/endpoints.js";
 import { normalizeRepositoryUrl, validateRepositoryUrl } from "../lib/validation.js";
 
 export default function AnalyzePage() {
@@ -18,44 +19,23 @@ export default function AnalyzePage() {
   const location = useLocation();
   const { push } = useToast();
   const [url, setUrl] = useState(typeof location.state?.url === "string" ? location.state.url : "");
-  const [result, setResult] = useState(null);
-  const [error, setError] = useState(null);
   const [fieldError, setFieldError] = useState("");
-  const [busy, setBusy] = useState(false);
-  const controller = useRef(null);
+  const { state, busy, start, reset } = useJobRunner("analyze");
+  const finished = state.phase === "done";
 
-  // Cancel the request in flight when leaving the page.
-  useEffect(() => () => controller.current?.abort(), []);
+  useEffect(() => {
+    if (finished) push("Análisis guardado en tu historial.", "success");
+  }, [finished]);
 
-  async function handleSubmit(event) {
+  function handleSubmit(event) {
     event.preventDefault();
-    setError(null);
 
     const problem = validateRepositoryUrl(url);
 
     setFieldError(problem ?? "");
     if (problem) return;
 
-    controller.current?.abort();
-    controller.current = new AbortController();
-
-    const { signal } = controller.current;
-
-    setBusy(true);
-    setResult(null);
-
-    try {
-      const data = await analyzeRepository(normalizeRepositoryUrl(url), signal);
-
-      if (!signal.aborted) {
-        setResult(data);
-        push("Análisis guardado en tu historial.", "success");
-      }
-    } catch (err) {
-      if (err?.code !== "aborted") setError(err);
-    } finally {
-      if (!signal.aborted) setBusy(false);
-    }
+    start((signal) => startAnalyzeJob(normalizeRepositoryUrl(url), signal));
   }
 
   return (
@@ -72,13 +52,15 @@ export default function AnalyzePage() {
             maxLength={200}
             error={fieldError}
           />
-          <div><button className="btn btn-primary" disabled={busy}>{busy ? "Analizando…" : "Analizar"}</button></div>
+          <div><button className="btn btn-primary" disabled={busy}>{busy ? "En proceso…" : "Analizar"}</button></div>
         </form>
       </Card>
 
-      {busy && <AnalysisProgress />}
-      <ErrorBanner error={error} />
-      <AnalysisView result={result} />
+      {busy && state.phase !== "starting" && (
+        <AnalysisProgress phase={state.phase} queuePosition={state.job?.queuePosition} onCancel={reset} />
+      )}
+      <ErrorBanner error={state.phase === "error" ? state.error : null} />
+      <AnalysisView result={finished ? state.result : null} />
     </div>
   );
 }

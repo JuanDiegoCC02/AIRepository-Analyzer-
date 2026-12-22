@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 
 import RadarChart from "../components/charts/RadarChart.jsx";
@@ -10,7 +10,8 @@ import Field from "../components/ui/Field.jsx";
 import PageHeader from "../components/ui/PageHeader.jsx";
 import { useToast } from "../context/useToast.js";
 import { useDocumentTitle } from "../hooks/useDocumentTitle.js";
-import { compareRepositories } from "../lib/endpoints.js";
+import { useJobRunner } from "../hooks/useJobRunner.js";
+import { startCompareJob } from "../lib/endpoints.js";
 import { DIMENSIONS, levelLabel, text } from "../lib/format.js";
 import { MAX_COMPARE, MIN_COMPARE, isSafeGithubUrl, validateComparisonUrls } from "../lib/validation.js";
 
@@ -109,45 +110,26 @@ export default function ComparePage() {
   const location = useLocation();
   const { push } = useToast();
   const [inputs, setInputs] = useState(() => initialInputs(location.state));
-  const [result, setResult] = useState(null);
-  const [error, setError] = useState(null);
   const [localError, setLocalError] = useState("");
-  const [busy, setBusy] = useState(false);
-  const controller = useRef(null);
+  const { state, busy, start, reset } = useJobRunner("compare");
+  const finished = state.phase === "done";
 
-  useEffect(() => () => controller.current?.abort(), []);
+  useEffect(() => {
+    if (finished) push("Comparación lista. Los análisis se guardaron en tu historial.", "success");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [finished]);
 
   const setInput = (index, value) => setInputs((current) => current.map((item, i) => (i === index ? value : item)));
 
-  async function handleSubmit(event) {
+  function handleSubmit(event) {
     event.preventDefault();
-    setError(null);
 
     const { urls, error: problem } = validateComparisonUrls(inputs);
 
     setLocalError(problem ?? "");
     if (problem) return;
 
-    controller.current?.abort();
-    controller.current = new AbortController();
-
-    const { signal } = controller.current;
-
-    setBusy(true);
-    setResult(null);
-
-    try {
-      const data = await compareRepositories(urls, signal);
-
-      if (!signal.aborted) {
-        setResult(data);
-        push("Comparación lista. Los análisis se guardaron en tu historial.", "success");
-      }
-    } catch (err) {
-      if (err?.code !== "aborted") setError(err);
-    } finally {
-      if (!signal.aborted) setBusy(false);
-    }
+    start((signal) => startCompareJob(urls, signal));
   }
 
   return (
@@ -168,14 +150,22 @@ export default function ComparePage() {
           {localError && <p className="field-error" role="alert">{localError}</p>}
           <div className="row">
             <button type="button" className="btn" disabled={inputs.length >= MAX_COMPARE} onClick={() => setInputs([...inputs, ""])}>Añadir repositorio</button>
-            <button className="btn btn-primary" disabled={busy}>{busy ? "Comparando…" : "Comparar"}</button>
+            <button className="btn btn-primary" disabled={busy}>{busy ? "En proceso…" : "Comparar"}</button>
           </div>
         </form>
       </Card>
 
-      {busy && <AnalysisProgress title="Analizando y comparando…" note="Puede tardar varios minutos si son varios repositorios." />}
-      <ErrorBanner error={error} />
-      {result && <ComparisonResult result={result} />}
+      {busy && state.phase !== "starting" && (
+        <AnalysisProgress
+          phase={state.phase}
+          queuePosition={state.job?.queuePosition}
+          title="Analizando y comparando…"
+          note="Puede tardar varios minutos si son varios repositorios."
+          onCancel={reset}
+        />
+      )}
+      <ErrorBanner error={state.phase === "error" ? state.error : null} />
+      {finished && state.result && <ComparisonResult result={state.result} />}
     </div>
   );
 }

@@ -26,7 +26,6 @@ export function fetchMe() {
   return api.get("/auth/me/");
 }
 
-// Brings back the session after a page reload. Returns the user or null. 
 export async function restoreSession() {
   if (!tokens.getRefreshToken()) return null;
 
@@ -59,6 +58,19 @@ export function analyzeRepository(repositoryUrl, signal) {
 
 export function compareRepositories(repositoryUrls, signal) {
   return api.post("/compare/", { repository_urls: repositoryUrls }, { signal });
+}
+
+// Background jobs (the worker runs them; the page polls their status).
+export function startAnalyzeJob(repositoryUrl, signal) {
+  return api.post("/jobs/analyze/", { repository_url: repositoryUrl }, { signal });
+}
+
+export function startCompareJob(repositoryUrls, signal) {
+  return api.post("/jobs/compare/", { repository_urls: repositoryUrls }, { signal });
+}
+
+export function getJob(id, signal) {
+  return api.get(`/jobs/${encodeURIComponent(id)}/`, { signal });
 }
 
 export function listRepositories({ limit, offset }, signal) {
