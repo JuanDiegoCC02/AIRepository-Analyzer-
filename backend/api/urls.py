@@ -1,7 +1,12 @@
 from django.urls import path
 
 from api.views.comparison_views import RepositoryComparisonView
-
+from api.views.job_views import (
+    AnalyzeJobCreateView,
+    CompareJobCreateView,
+    JobDetailView,
+    JobListView,
+)
 from api.views.repository_views import (
     RepositoryAnalyzerView,
     RepositoryListView,
@@ -39,6 +44,30 @@ urlpatterns = [
           "repositories/<int:repository_id>/history/",
           RepositoryHistoryView.as_view(),
           name="repository-history"
+     ),
+
+     path(
+          "jobs/analyze/",
+          AnalyzeJobCreateView.as_view(),
+          name="job-analyze"
+     ),
+
+     path(
+          "jobs/compare/",
+          CompareJobCreateView.as_view(),
+          name="job-compare"
+     ),
+
+     path(
+          "jobs/",
+          JobListView.as_view(),
+          name="job-list"
+     ),
+
+     path(
+          "jobs/<uuid:job_id>/",
+          JobDetailView.as_view(),
+          name="job-detail"
      ),
 
 ]
